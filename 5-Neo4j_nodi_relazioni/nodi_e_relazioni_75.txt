@@ -1,0 +1,189 @@
+// Azionisti_Aziende
+
+LOAD CSV WITH HEADERS FROM 'file:///percentuali_75.csv' AS row
+MERGE (a:Azionista_Azienda {ID_Totale: toInteger(row.ID_totale), ID_Azienda: toInteger(row.ID_azienda)});
+
+// ------ 
+//Azionisti
+
+LOAD CSV WITH HEADERS FROM 'file:///azionisti.csv' AS row
+MATCH (az_azienda:Azionista_Azienda {ID_Totale: toInteger(row.ID_totale)}) 
+MERGE (az:Azionista {ID_Azionista: toInteger(row.ID_azionista)})
+SET az.ID_Totale = toInteger(row.ID_totale),
+    az.Name = row.nome,
+    az.Cognome = row.cognome,
+    az.Email = row.email,
+    az.Telefono = row.telefono,
+    az.PEP = CASE 
+               WHEN row.PEP = 'si' THEN true
+               WHEN row.PEP = 'no' THEN false
+               ELSE null 
+             END;
+
+//------ 
+//Aziende Id_totale
+
+LOAD CSV WITH HEADERS FROM 'file:///aziende.csv' AS row
+MATCH (az_azienda:Azionista_Azienda {ID_Totale: toInteger(row.ID_totale)})
+MERGE (az:Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+SET az.ID_Totale = toInteger(row.ID_totale),
+    az.Name = row.nome,
+    az.Settore_Azienda = row.settore_azienda,
+    az.Sede = row.sede,
+    az.Email = row.email,
+    az.Telefono = row.telefono;
+
+//------ 
+//Azienda Id_azienda
+
+LOAD CSV WITH HEADERS FROM 'file:///aziende.csv' AS row
+MATCH (az_azienda:Azionista_Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+MERGE (az:Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+SET az.ID_Totale = toInteger(row.ID_totale),
+    az.Name = row.nome,
+    az.Settore_Azienda = row.settore_azienda,
+    az.Sede = row.sede,
+    az.Email = row.email,
+    az.Telefono = row.telefono;
+
+//-----
+//Relazione possiede
+
+// Caso 1: Relazione azionista -> azienda
+LOAD CSV WITH HEADERS FROM 'file:///percentuali_75.csv' AS row
+MATCH (a:Azionista {ID_Totale: toInteger(row.ID_totale)}), (a2:Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+MERGE (a)-[:POSSIEDE {percentuale: toFloat(row.percentuale)}]->(a2);
+
+// Caso 2: Relazione azienda -> azienda
+LOAD CSV WITH HEADERS FROM 'file:///percentuali_75.csv' AS row
+MATCH (a:Azienda {ID_Totale: toInteger(row.ID_totale)}), (a2:Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+MERGE (a)-[:POSSIEDE {percentuale: toInteger(row.percentuale)}]->(a2);
+
+// Documenti
+
+LOAD CSV WITH HEADERS FROM 'file:///azionisti.csv' AS row
+MATCH (a:Azionista {ID_Azionista: toInteger(row.ID_azionista)})
+MERGE (d:Documento {Numero_documento: row.numero_documento})
+SET d.Data_emissione = row.data_emissione,
+    d.Scadenza = row.scadenza,
+    d.Tipo_Documento = row.tipo_documento,
+    d.Nazionalità = row.nazionalità,
+    d.Data_di_Nascita = row.data_di_nascita;
+
+//------
+// Transazione Azionista
+
+LOAD CSV WITH HEADERS FROM 'file:///transazioni.csv' AS row
+MATCH (a:Azionista {ID_Totale: toInteger(row.ID_totale)}), (az:Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+MERGE (t:Transazione {ID_Transazione: toInteger(row.ID_transazione)})
+SET t.Importo = toFloat(row.importo),
+    t.Verifica_KYC = CASE WHEN row.verifica_KYC = 'Completata' THEN true
+                    WHEN row.verifica_KYC = 'Non completata' THEN false
+                    ELSE null END,
+    t.Data_transazione = row.data_transazione;
+
+//------
+// Transazione Azienda
+
+LOAD CSV WITH HEADERS FROM 'file:///transazioni.csv' AS row
+MATCH (a:Azienda {ID_Totale: toInteger(row.ID_totale)}), (az:Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+MERGE (t:Transazione {ID_Transazione: toInteger(row.ID_transazione)})
+SET t.Importo = toFloat(row.importo),
+    t.Verifica_KYC = CASE WHEN row.verifica_KYC = 'Completata' THEN true
+                    WHEN row.verifica_KYC = 'Non completata' THEN false
+                    ELSE null END,
+    t.Data_transazione = row.data_transazione;
+
+//------ 
+//Conto bancario Azionista
+
+LOAD CSV WITH HEADERS FROM 'file:///conti_bancari.csv' AS row
+MATCH (a:Azionista {ID_Totale: toInteger(row.ID_totale)})
+MERGE (c:Conto_Bancario {Numero_Conto: toString(row.numero_conto)})
+SET c.banca = row.banca,
+    c.nazione = row.nazione,
+    c.KYC = CASE WHEN row.KYC = 'Verificato' THEN true
+                WHEN row.KYC = 'Non verificato' THEN false
+                ELSE null END,
+    c.ID_Totale = toInteger(row.ID_totale);
+
+//------
+//Conto bancario Azienda
+
+LOAD CSV WITH HEADERS FROM 'file:///conti_bancari.csv' AS row
+MATCH (a:Azienda {ID_Totale: toInteger(row.ID_totale)})
+MERGE (c:Conto_Bancario {Numero_Conto: toString(row.numero_conto)})
+SET c.nome_banca = row.nome_banca,
+    c.nazione = row.nazione,
+    c.KYC = CASE WHEN row.KYC = 'Verificato' THEN true
+                WHEN row.KYC = 'Non verificato' THEN false
+                ELSE null END,
+    c.ID_Totale = toInteger(row.ID_totale); 
+//------
+// FATF
+
+MERGE (f:FATF)
+SET f.Name = "GAFI-FATF",
+    f.Email = "Contact@fatf-gafi.org",
+    f.Sede_Principale = "Parigi",
+    f.Riferimenti_pubblici = "https://www.fatf-gafi.org/en/home.html",
+    f.Telefono = "+33 1 45 24 90 90";
+
+// relazioni
+
+// HA_DOCUMENTO
+
+LOAD CSV WITH HEADERS FROM 'file:///azionisti.csv' AS row
+MATCH (a:Azionista {ID_Azionista: toInteger(row.ID_azionista)}), (d:Documento {Numero_documento:toString(row.numero_documento)})
+MERGE (a)-[:HA_DOCUMENTO]->(d);
+
+// REVISIONATO_DA
+
+LOAD CSV WITH HEADERS FROM 'file:///azionisti.csv' AS row
+MATCH (a:Azionista {ID_Azionista: toInteger(row.ID_azionista)}), (f:FATF)
+MERGE (a)-[:REVISIONATO_DA {rischio: row.rischio}]->(f);
+
+
+// ESEGUE
+
+LOAD CSV WITH HEADERS FROM 'file:///transazioni.csv' AS row
+MATCH (a:Azionista {ID_Totale: toInteger(row.ID_totale)}), (t:Transazione {ID_Transazione: toInteger(row.ID_transazione)})
+MERGE (a)-[:ESEGUE]->(t);
+
+LOAD CSV WITH HEADERS FROM 'file:///transazioni.csv' AS row
+MATCH (a:Azienda {ID_Totale: toInteger(row.ID_totale)}), (t:Transazione {ID_Transazione: toInteger(row.ID_transazione)})
+MERGE (a)-[:ESEGUE]->(t);
+
+// FINANZIATO_DA
+
+LOAD CSV WITH HEADERS FROM 'file:///transazioni.csv' AS row
+MATCH (t:Transazione {ID_Transazione: toInteger(row.ID_transazione)}), (c:Conto_Bancario  {ID_Totale: toInteger(row.ID_totale)})
+WHERE c.ID_Totale > 1000 
+CREATE (t)-[:FINANZIATO_DA]->(c);
+
+// ASSOCIATO_A
+
+// Caso 1: Relazione conto -> azienda
+LOAD CSV WITH HEADERS FROM 'file:///conti_bancari.csv' AS row
+MATCH (c:Conto_Bancario {Numero_Conto: toString(row.numero_conto)}), (a:Azienda {ID_Totale: toInteger(row.ID_totale)})
+MERGE (c)-[:ASSOCIATO_A]->(a);
+
+// Caso 2: Relazione conto -> azionista 
+LOAD CSV WITH HEADERS FROM 'file:///conti_bancari.csv' AS row
+MATCH (c:Conto_Bancario {Numero_Conto: toString(row.numero_conto)}), (a:Azionista {ID_Totale: toInteger(row.ID_totale)})
+MERGE (c)-[:ASSOCIATO_A]->(a);
+
+// RIGUARDA
+
+LOAD CSV WITH HEADERS FROM 'file:///transazioni.csv' AS row
+MATCH (t:Transazione {ID_Transazione: toInteger(row.ID_transazione)}), (a:Azienda {ID_Azienda: toInteger(row.ID_azienda)})
+MERGE (t)-[:RIGUARDA]->(a);
+
+MATCH (n:Azionista_Azienda)
+DETACH DELETE n;
+
+MATCH (c:Conto_Bancario)
+REMOVE c.ID_Totale
+
+MATCH (a:Azienda)
+REMOVE a.ID_Totale
